@@ -51,6 +51,8 @@ svg text{font-family:Montserrat,system-ui,sans-serif;text-anchor:middle;dominant
 .info{margin:32px 0 0;padding-top:20px;border-top:1px solid var(--line);display:grid;grid-template-columns:auto 1fr;gap:6px 18px}
 .info dt{color:var(--soft)}.info dd{margin:0}
 .demo{position:relative;z-index:1;margin:0;padding:8px 16px;background:#8a1c1c;text-align:center;font-size:14px}
+#fly{position:fixed;inset:0;z-index:5;width:100%;height:100%;pointer-events:none;transition:opacity .4s}
+#fly.wide{left:50%;right:auto;width:auto;transform:translateX(-50%);-webkit-mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){.pulse{animation:none;opacity:.7}}
 </style>
@@ -126,6 +128,7 @@ function drawClose(t, seat) {
     chairs(150, 175, 116, 18, seat, true) + '</svg>';
 }
 function show(g) {
+  stopFly();
   $('rn').textContent = g.name; $('ru').textContent = g.unit || '';
   $('rt').textContent = g.table; $('rs').textContent = g.seat || '';
   $('sbox').hidden = $('closeWrap').hidden = !g.seat;
@@ -183,6 +186,52 @@ $('again').onclick = function () {
   $('res').hidden = true; $('find').hidden = false; $('q').value = ''; $('msg').textContent = ''; $('pick').textContent = ''; $('q').focus();
 };
 $('demo').hidden = !!API_URL;
+
+/* Санта нээх үед доороос дээш нисээд од болж алга болно. Хар дэвсгэртэй видеог WebGL-ээр тунгалаг болгоно.
+   Видео тоглох боломжгүй утсанд зүгээр л гарахгүй, хайлтад саад болохгүй. */
+var stopFly = function () {};
+(function () {
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches || (navigator.connection && navigator.connection.saveData)) return;
+  var c = document.createElement('canvas'), v = document.createElement('video'), done = false;
+  c.id = 'fly'; c.width = 576; c.height = 1248; c.setAttribute('aria-hidden', 'true');
+  var gl = c.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false });
+  if (!gl) return;
+  function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
+  var p = gl.createProgram();
+  gl.attachShader(p, sh(gl.VERTEX_SHADER, 'attribute vec2 a;uniform vec2 k;varying vec2 u;void main(){u=vec2(a.x,-a.y)*k*.5+.5;gl_Position=vec4(a,0.,1.);}'));
+  gl.attachShader(p, sh(gl.FRAGMENT_SHADER, 'precision mediump float;uniform sampler2D t;varying vec2 u;void main(){vec3 c=max(texture2D(t,u).rgb-.012,0.)*1.012;float m=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c,mix(m,1.,smoothstep(.32,.68,m)));}'));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return;
+  gl.useProgram(p);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  var loc = gl.getAttribLocation(p, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]].forEach(function (x) { gl.texParameteri(gl.TEXTURE_2D, x[0], x[1]); });
+  // Дэлгэцийг бүрэн дүүргэнэ; өргөн дэлгэц дээр голд нь багана болгоно
+  var A = 576 / 1248;
+  function size() {
+    var r = innerWidth / innerHeight, wide = r > .8;
+    c.className = wide ? 'wide' : ''; c.style.width = wide ? innerHeight * A + 'px' : '';
+    if (wide) r = A;
+    gl.uniform2f(gl.getUniformLocation(p, 'k'), Math.min(1, r / A), Math.min(1, A / r));
+  }
+  function end() { if (done) return; done = true; c.style.opacity = 0; setTimeout(function () { c.remove(); v.pause(); v.removeAttribute('src'); v.load(); }, 450); }
+  function frame() {
+    if (done) return;
+    if (v.readyState >= 2) { try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } catch (e) { end(); return; } }
+    requestAnimationFrame(frame);
+  }
+  v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto';
+  v.addEventListener('ended', end); v.addEventListener('error', end);
+  v.addEventListener('canplaythrough', function () {
+    if (done || c.parentNode) return;
+    size(); document.body.append(c); addEventListener('resize', size);
+    var q = v.play(); frame(); if (q) q.catch(end);
+  }, { once: true });
+  setTimeout(function () { if (!c.parentNode) end(); }, 12000); // удаан сүлжээнд хожуу гарч ирэхгүй
+  stopFly = end; v.src = 'assets/santa.mp4'; v.load();
+})();
 </script>
 </body>
 </html>
