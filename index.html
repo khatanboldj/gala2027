@@ -231,7 +231,7 @@ var stopFly = function () {};
   function end() { if (done) return; done = true; reveal(); skip.remove(); document.removeEventListener('click', end); c.style.opacity = 0; setTimeout(function () { c.remove(); v.pause(); v.removeAttribute('src'); v.load(); }, 450); }
   function frame() {
     if (done) return;
-    if (v.currentTime > 5) { reveal(); skip.remove(); } // Санта гялбах агшин
+    if (v.currentTime > 4.5) { reveal(); skip.remove(); } // Санта гялбах агшин
     if (v.readyState >= 2) { try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } catch (e) { end(); return; } }
     requestAnimationFrame(frame);
   }
@@ -245,7 +245,7 @@ var stopFly = function () {};
   });
   setTimeout(function () { if (!c.parentNode) end(); }, 4000); // удаан сүлжээнд хүлээлгэхгүй
   stopFly = end;
-  fetch('assets/santa.mp4?v=2').then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) {
+  fetch('assets/santa.mp4?v=3').then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) {
     if (done) return;
     v.src = URL.createObjectURL(new Blob([b], { type: 'video/mp4' }));
     var q = v.play(); if (q) q.catch(end);
