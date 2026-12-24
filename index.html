@@ -6,6 +6,12 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#020a26">
 <title>Таны суудал · Aviation Gala Ball 2027</title>
+<script>
+// Нээлтийн хөдөлгөөн дуустал хайлтын хэсгийг нууна. Ямар ч тохиолдолд 9 секундийн дотор гарч ирнэ.
+if (!matchMedia('(prefers-reduced-motion:reduce)').matches && !(navigator.connection && navigator.connection.saveData)) document.documentElement.className = 'intro';
+function reveal() { document.documentElement.classList.remove('intro'); }
+setTimeout(reveal, 9000);
+</script>
 <link rel="stylesheet" href="assets/fonts.css">
 <style>
 :root{--navy:#020a26;--panel:#0a1a4a;--line:#33457f;--gold:#e6b95c;--gold2:#f8e3a6;--text:#fff;--soft:#c3cdea}
@@ -51,6 +57,12 @@ svg text{font-family:Montserrat,system-ui,sans-serif;text-anchor:middle;dominant
 .info{margin:32px 0 0;padding-top:20px;border-top:1px solid var(--line);display:grid;grid-template-columns:auto 1fr;gap:6px 18px}
 .info dt{color:var(--soft)}.info dd{margin:0}
 .demo{position:relative;z-index:1;margin:0;padding:8px 16px;background:#8a1c1c;text-align:center;font-size:14px}
+.sky,h1,.lead,#f,.info{transition:opacity 1.2s ease,transform 1.2s cubic-bezier(.2,.7,.2,1)}
+h1{transition-delay:.3s}.lead{transition-delay:.45s}#f{transition-delay:.6s}.info{transition-delay:.85s}
+.intro main{pointer-events:none}
+.intro .sky,.intro h1,.intro .lead,.intro #f,.intro .info{opacity:0}
+.intro h1,.intro .lead,.intro #f,.intro .info{transform:translateY(22px)}
+#skip{position:fixed;z-index:6;left:50%;bottom:28px;transform:translateX(-50%);height:44px;padding:0 22px;border:1px solid rgba(195,205,234,.5);border-radius:22px;background:rgba(2,10,38,.55);color:#dfe6fa;font-size:15px}
 #fly{position:fixed;inset:0;z-index:5;width:100%;height:100%;pointer-events:none;transition:opacity .4s}
 #fly.wide{left:50%;right:auto;width:auto;transform:translateX(-50%);-webkit-mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}
 [hidden]{display:none!important}
@@ -188,20 +200,20 @@ $('again').onclick = function () {
 $('demo').hidden = !!API_URL;
 
 /* Санта нээх үед доороос дээш нисээд од болж алга болно. Хар дэвсгэртэй видеог WebGL-ээр тунгалаг болгоно.
-   Видео тоглох боломжгүй утсанд зүгээр л гарахгүй, хайлтад саад болохгүй. */
+   Видео тоглох боломжгүй эсвэл сүлжээ удаан бол хайлтын хэсэг шууд гарна. */
 var stopFly = function () {};
 (function () {
-  if (matchMedia('(prefers-reduced-motion:reduce)').matches || (navigator.connection && navigator.connection.saveData)) return;
-  var c = document.createElement('canvas'), v = document.createElement('video'), done = false;
+  if (!document.documentElement.classList.contains('intro')) return;
+  var c = document.createElement('canvas'), v = document.createElement('video'), done = false, skip = document.createElement('button');
   c.id = 'fly'; c.width = 576; c.height = 1248; c.setAttribute('aria-hidden', 'true');
   var gl = c.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false });
-  if (!gl) return;
+  if (!gl) { reveal(); return; }
   function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
   var p = gl.createProgram();
   gl.attachShader(p, sh(gl.VERTEX_SHADER, 'attribute vec2 a;uniform vec2 k;varying vec2 u;void main(){u=vec2(a.x,-a.y)*k*.5+.5;gl_Position=vec4(a,0.,1.);}'));
   gl.attachShader(p, sh(gl.FRAGMENT_SHADER, 'precision mediump float;uniform sampler2D t;varying vec2 u;void main(){vec3 c=max(texture2D(t,u).rgb-.012,0.)*1.012;float m=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c,mix(m,1.,smoothstep(.32,.68,m)));}'));
   gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return;
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { reveal(); return; }
   gl.useProgram(p);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
@@ -216,21 +228,28 @@ var stopFly = function () {};
     if (wide) r = A;
     gl.uniform2f(gl.getUniformLocation(p, 'k'), Math.min(1, r / A), Math.min(1, A / r));
   }
-  function end() { if (done) return; done = true; c.style.opacity = 0; setTimeout(function () { c.remove(); v.pause(); v.removeAttribute('src'); v.load(); }, 450); }
+  function end() { if (done) return; done = true; reveal(); skip.remove(); document.removeEventListener('click', end); c.style.opacity = 0; setTimeout(function () { c.remove(); v.pause(); v.removeAttribute('src'); v.load(); }, 450); }
   function frame() {
     if (done) return;
+    if (v.currentTime > 5) { reveal(); skip.remove(); } // Санта гялбах агшин
     if (v.readyState >= 2) { try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } catch (e) { end(); return; } }
     requestAnimationFrame(frame);
   }
   v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto';
   v.addEventListener('ended', end); v.addEventListener('error', end);
-  v.addEventListener('canplaythrough', function () {
+  v.addEventListener('playing', function () {
     if (done || c.parentNode) return;
-    size(); document.body.append(c); addEventListener('resize', size);
-    var q = v.play(); frame(); if (q) q.catch(end);
-  }, { once: true });
-  setTimeout(function () { if (!c.parentNode) end(); }, 12000); // удаан сүлжээнд хожуу гарч ирэхгүй
-  stopFly = end; v.src = 'assets/santa.mp4'; v.load();
+    size(); document.body.append(c); addEventListener('resize', size); frame();
+    skip.id = 'skip'; skip.type = 'button'; skip.textContent = 'Алгасах'; document.body.append(skip);
+    document.addEventListener('click', end); // дэлгэцийн хаана ч дарж алгасаж болно
+  });
+  setTimeout(function () { if (!c.parentNode) end(); }, 4000); // удаан сүлжээнд хүлээлгэхгүй
+  stopFly = end;
+  fetch('assets/santa.mp4?v=2').then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) {
+    if (done) return;
+    v.src = URL.createObjectURL(new Blob([b], { type: 'video/mp4' }));
+    var q = v.play(); if (q) q.catch(end);
+  }).catch(end);
 })();
 </script>
 </body>
