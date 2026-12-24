@@ -78,6 +78,7 @@ svg text{font-family:Montserrat,system-ui,sans-serif;text-anchor:middle;dominant
 .info dt{color:var(--soft)}.info dd{margin:0}
 .demo{position:relative;z-index:1;margin:0;padding:8px 16px;background:#8a1c1c;text-align:center;font-size:14px}
 .sky,.top,#f,.info{animation:in 1s cubic-bezier(.2,.7,.2,1) both}
+#f{position:relative;z-index:3}
 .top{animation-delay:.15s}#f{animation-delay:.3s}.info{animation-delay:.45s}
 @keyframes in{from{opacity:0;transform:translateY(18px)}}
 [hidden]{display:none!important}
@@ -111,7 +112,6 @@ svg text{font-family:Montserrat,system-ui,sans-serif;text-anchor:middle;dominant
  <dl class="info">
   <dt>Огноо</dt><dd>2026.12.28, 17:00</dd>
   <dt>Байршил</dt><dd>UG Palace, Event Hall</dd>
-  <dt>Хувцаслалт</dt><dd>Хар хөх, алтлаг, цагаан өнгө хосолсон</dd>
  </dl>
 </div>
 </main>
@@ -195,11 +195,23 @@ var MSG = {
 };
 /* Нэрийн сонголт: 3 үсэг бичмэгц гарч ирнэ */
 var items = [], act = -1, seq = 0, timer = 0, memo = {};
+function norm(s) { return s.toLowerCase().replace(/ө/g, 'о').replace(/ү/g, 'у').replace(/ё/g, 'е').replace(/[-–—]/g, '').replace(/[^а-яa-z\s.]/g, '').split(/[\s.]+/).filter(String); }
+// Өмнөх үр дүн бүрэн байсан бол дараагийн үсгийг серверээс асуулгүй шууд шүүнэ
+function local(q) {
+  if (/\d/.test(q)) return null;
+  var w = norm(q), k = w.join(' '), best = null;
+  Object.keys(memo).forEach(function (p) { if (!memo[p].more && k.indexOf(p) === 0 && (!best || p.length > best.length)) best = p; });
+  return best && { ok: true, more: false, results: memo[best].results.filter(function (g) { var n = norm(g.name); return w.every(function (x) { return n.some(function (y) { return y.indexOf(x) === 0; }); }); }) };
+}
 function lookup(q) {
-  var k = q.toLowerCase().replace(/\s+/g, ' ').trim();
-  if (memo[k]) return Promise.resolve(memo[k]);
+  var k = /\d/.test(q) ? q.replace(/\D/g, '') : norm(q).join(' '), hit = memo[k] || local(q);
+  if (hit) return Promise.resolve(hit);
   return ask(q, 3).then(function (d) { if (d.ok) { memo[k] = d; setTimeout(function () { delete memo[k]; }, 45000); } return d; });
 }
+// Google-ийн сервисийг урьдчилж «сэрээнэ»: эхний хайлт хурдан болно
+var warmed = 0;
+function warm() { if (API_URL && Date.now() - warmed > 50000) { warmed = Date.now(); ask('яяяяя', 0).catch(function () {}); } }
+warm();
 function closeList() { $('pick').hidden = true; $('q').setAttribute('aria-expanded', 'false'); $('q').removeAttribute('aria-activedescendant'); act = -1; }
 function openList() { $('pick').hidden = false; $('q').setAttribute('aria-expanded', 'true'); }
 function note(text) { items = []; act = -1; $('pick').textContent = ''; var li = document.createElement('li'); li.className = 'note'; li.textContent = text; $('pick').append(li); openList(); }
@@ -225,12 +237,14 @@ function typed() {
   clearTimeout(timer); $('msg').textContent = '';
   var ready = digits.length >= 4 ? digits.length === 8 || digits.length === 11 : q.split(/[\s.]+/).some(function (w) { return w.replace(/[^а-яёөүa-z]/gi, '').length >= 3; });
   if (!ready) { closeList(); return; }
+  var now = local(q); if (now) { list(now); return; }
+  if ($('pick').hidden) note('Хайж байна…');
   timer = setTimeout(function () {
-    if ($('pick').hidden) note('Хайж байна…');
     lookup(q).then(function (d) { if (id !== seq) return; if (d.ok) list(d); else closeList(); }).catch(function () { if (id === seq) { closeList(); $('msg').textContent = MSG.net; } });
-  }, 300);
+  }, items.length ? 160 : 0);
 }
 $('q').addEventListener('input', typed);
+$('q').addEventListener('focus', warm);
 $('q').addEventListener('focus', function () { if (items.length && $('pick').hidden && $('q').value.trim().length >= 3) openList(); });
 $('q').addEventListener('keydown', function (e) {
   if ($('pick').hidden || !items.length) return;
