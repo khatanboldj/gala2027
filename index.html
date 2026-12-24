@@ -23,7 +23,7 @@ setTimeout(reveal, 9000);
 html{background:var(--navy)}
 body{margin:0;color:var(--text);font:500 16px/1.5 Montserrat,system-ui,sans-serif}
 main{position:relative;max-width:520px;margin:0 auto;padding:0 28px 48px;min-height:100vh}
-.sky{position:absolute;inset:0 0 auto;aspect-ratio:956/900;background:url(assets/bg.jpg) top/100% auto no-repeat;
+.sky{position:absolute;top:0;left:0;right:0;aspect-ratio:956/900;background:url(assets/bg.jpg) top/100% auto no-repeat;
  -webkit-mask:linear-gradient(#000 56%,transparent 74%);mask:linear-gradient(#000 56%,transparent 74%)}
 .in{position:relative;padding-top:calc(min(100vw,520px)*.56)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -48,7 +48,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #perch{display:none;position:absolute;right:-14px;top:50%;width:112px;height:120px;transform:translateY(-50%)}
 .fairy .top{min-height:112px;padding-right:104px;display:flex;flex-direction:column;justify-content:center}
 .fairy .top h1,.fairy .top .lead{text-align:left}.fairy .top .lead{margin-bottom:12px}.fairy #perch{display:block}
-#fay{position:fixed;inset:0;z-index:4;width:100%;height:100%;pointer-events:none}
+#fay{position:fixed;top:0;left:0;z-index:4;width:100%;height:100%;pointer-events:none}
 .hot{opacity:0;transition:opacity .7s}.lit .hot{opacity:1}
 .nums{opacity:0;transform:translateY(14px);transition:opacity .8s .15s,transform .8s .15s;margin-top:16px}.lit .nums{opacity:1;transform:none}
 .who{text-align:center;margin:0 0 16px}
@@ -78,8 +78,10 @@ h1{transition-delay:.3s}.lead{transition-delay:.45s}#f{transition-delay:.6s}.inf
 .intro .sky,.intro h1,.intro .lead,.intro #f,.intro .info{opacity:0}
 .intro h1,.intro .lead,.intro #f,.intro .info{transform:translateY(22px)}
 #skip{position:fixed;z-index:6;left:50%;bottom:28px;transform:translateX(-50%);height:44px;padding:0 22px;border:1px solid rgba(195,205,234,.5);border-radius:22px;background:rgba(2,10,38,.55);color:#dfe6fa;font-size:15px}
-#fly{position:fixed;inset:0;z-index:5;width:100%;height:100%;pointer-events:none;transition:opacity .4s}
-#fly.wide{left:50%;right:auto;width:auto;transform:translateX(-50%);-webkit-mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}
+#fly{position:fixed;top:0;left:0;z-index:5;width:100%;height:100%;object-fit:cover;pointer-events:none;transition:opacity .9s}
+#fly.wide{object-fit:contain;-webkit-mask:linear-gradient(90deg,transparent calc(50% - 23vh),#000 calc(50% - 17vh),#000 calc(50% + 17vh),transparent calc(50% + 23vh));mask:linear-gradient(90deg,transparent calc(50% - 23vh),#000 calc(50% - 17vh),#000 calc(50% + 17vh),transparent calc(50% + 23vh))}
+.intro body::after{content:"";position:fixed;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#fff3cf;box-shadow:0 0 18px 7px rgba(255,205,120,.55);animation:tw 1.1s ease-in-out infinite alternate}
+@keyframes tw{from{opacity:.25;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){.pulse{animation:none;opacity:.7}}
 </style>
@@ -262,58 +264,32 @@ $('again').onclick = function () {
 };
 $('demo').hidden = !!API_URL;
 
-/* Санта нээх үед доороос дээш нисээд од болж алга болно. Хар дэвсгэртэй видеог WebGL-ээр тунгалаг болгоно.
-   Видео тоглох боломжгүй эсвэл сүлжээ удаан бол хайлтын хэсэг шууд гарна. */
+/* Санта нээх үед доороос дээш нисээд од болж алга болно. Хөдөлгөөнт зураг (WebP) тул iPhone-ы Low Power Mode-д ч тоглоно.
+   Зураг ачаалагдахгүй эсвэл сүлжээ удаан бол хайлтын хэсэг шууд гарна. */
 var stopFly = function () {};
 if (document.documentElement.classList.contains('fairy')) setTimeout(function () { Fairy.load($('perch')); }, 1200);
 (function () {
   if (!document.documentElement.classList.contains('intro')) return;
-  var c = document.createElement('canvas'), v = document.createElement('video'), done = false, skip = document.createElement('button');
-  c.id = 'fly'; c.width = 576; c.height = 1248; c.setAttribute('aria-hidden', 'true');
-  var gl = c.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false });
-  if (!gl) { reveal(); return; }
-  function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
-  var p = gl.createProgram();
-  gl.attachShader(p, sh(gl.VERTEX_SHADER, 'attribute vec2 a;uniform vec2 k;varying vec2 u;void main(){u=vec2(a.x,-a.y)*k*.5+.5;gl_Position=vec4(a,0.,1.);}'));
-  gl.attachShader(p, sh(gl.FRAGMENT_SHADER, 'precision mediump float;uniform sampler2D t;varying vec2 u;void main(){vec3 c=max(texture2D(t,u).rgb-.012,0.)*1.012;float m=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c,mix(m,1.,smoothstep(.32,.68,m)));}'));
-  gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { reveal(); return; }
-  gl.useProgram(p);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-  var loc = gl.getAttribLocation(p, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-  [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]].forEach(function (x) { gl.texParameteri(gl.TEXTURE_2D, x[0], x[1]); });
-  // Дэлгэцийг бүрэн дүүргэнэ; өргөн дэлгэц дээр голд нь багана болгоно
-  var A = 576 / 1248;
-  function size() {
-    var r = innerWidth / innerHeight, wide = r > .8;
-    c.className = wide ? 'wide' : ''; c.style.width = wide ? innerHeight * A + 'px' : '';
-    if (wide) r = A;
-    gl.uniform2f(gl.getUniformLocation(p, 'k'), Math.min(1, r / A), Math.min(1, A / r));
+  var im = new Image(), skip = document.createElement('button'), done = false, timers = [];
+  im.id = 'fly'; im.alt = '';
+  function fade() { reveal(); skip.remove(); document.removeEventListener('click', end); im.style.opacity = 0; }
+  function end() {
+    if (done) return; done = true; timers.forEach(clearTimeout); fade();
+    setTimeout(function () { im.remove(); if (im.src) URL.revokeObjectURL(im.src); }, 1000);
   }
-  function end() { if (done) return; done = true; reveal(); skip.remove(); document.removeEventListener('click', end); c.style.opacity = 0; setTimeout(function () { c.remove(); v.pause(); v.removeAttribute('src'); v.load(); }, 450); }
-  function frame() {
-    if (done) return;
-    if (v.currentTime > 4.5) { reveal(); skip.remove(); } // Санта гялбах агшин
-    if (v.readyState >= 2) { try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } catch (e) { end(); return; } }
-    requestAnimationFrame(frame);
-  }
-  v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto';
-  v.addEventListener('ended', end); v.addEventListener('error', end);
-  v.addEventListener('playing', function () {
-    if (done || c.parentNode) return;
-    size(); document.body.append(c); addEventListener('resize', size); frame();
-    skip.id = 'skip'; skip.type = 'button'; skip.textContent = 'Алгасах'; document.body.append(skip);
-    document.addEventListener('click', end); // дэлгэцийн хаана ч дарж алгасаж болно
-  });
-  setTimeout(function () { if (!c.parentNode) end(); }, 4000); // удаан сүлжээнд хүлээлгэхгүй
   stopFly = end;
-  fetch('assets/santa.mp4?v=3').then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) {
-    if (done) return;
-    v.src = URL.createObjectURL(new Blob([b], { type: 'video/mp4' }));
-    var q = v.play(); if (q) q.catch(end);
-  }).catch(end);
+  im.onload = function () {
+    if (done || im.parentNode) return;
+    im.className = innerWidth / innerHeight > .8 ? 'wide' : '';
+    document.body.append(im);
+    skip.id = 'skip'; skip.type = 'button'; skip.textContent = 'Алгасах'; document.body.append(skip);
+    skip.onclick = end; document.addEventListener('click', end); // дэлгэцийн хаана ч дарж алгасаж болно
+    timers.push(setTimeout(fade, 4550), setTimeout(end, 5500)); // 4.5 секундэд Санта гялбана
+  };
+  im.onerror = end;
+  setTimeout(function () { if (!im.parentNode) end(); }, 5000); // удаан сүлжээнд хүлээлгэхгүй
+  fetch('assets/santa.webp?v=1').then(function (r) { if (!r.ok) throw 0; return r.blob(); })
+    .then(function (b) { if (!done) im.src = URL.createObjectURL(b); }).catch(end);
 })();
 </script>
 </body>
