@@ -8,8 +8,12 @@
 <title>Таны суудал · Aviation Gala Ball 2027</title>
 <script>
 // Нээлтийн хөдөлгөөн дуустал хайлтын хэсгийг нууна. Ямар ч тохиолдолд 9 секундийн дотор гарч ирнэ.
-if (!matchMedia('(prefers-reduced-motion:reduce)').matches && !(navigator.connection && navigator.connection.saveData)) document.documentElement.className = 'intro';
-function reveal() { document.documentElement.classList.remove('intro'); }
+if (!matchMedia('(prefers-reduced-motion:reduce)').matches && !(navigator.connection && navigator.connection.saveData)) document.documentElement.className = 'intro fairy';
+function reveal() {
+  if (!document.documentElement.classList.contains('intro')) return;
+  document.documentElement.classList.remove('intro');
+  if (window.Fairy) setTimeout(Fairy.enter, 700);
+}
 setTimeout(reveal, 9000);
 </script>
 <link rel="stylesheet" href="assets/fonts.css">
@@ -33,9 +37,20 @@ button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
 .msg{margin:16px 0 0;padding:14px 16px;border-radius:12px;background:var(--panel)}
 .msg:empty{display:none}
-.pick{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
-.pick button{width:100%;text-align:left;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
-.pick b,.pick span{display:block}.pick span{font-size:14px;color:var(--soft)}
+.box{position:relative}
+.pick{list-style:none;position:absolute;z-index:3;left:0;right:0;top:62px;margin:0;padding:6px;border:1.5px solid var(--gold);border-radius:14px;background:#0a1a4a;box-shadow:0 18px 40px rgba(0,4,20,.7)}
+.pick li{padding:10px 12px;border-radius:9px;cursor:pointer}
+.pick li[aria-selected=true]{background:#1f3a8c}
+.pick .note{color:var(--soft);font-size:15px;cursor:default}
+.pick b,.pick span{display:block;overflow-wrap:anywhere}.pick b{font-weight:700}.pick span{font-size:14px;line-height:1.35;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (hover:hover){.pick li[role=option]:hover{background:#1f3a8c}}
+.top{position:relative}
+#perch{display:none;position:absolute;right:-14px;top:50%;width:112px;height:120px;transform:translateY(-50%)}
+.fairy .top{min-height:112px;padding-right:104px;display:flex;flex-direction:column;justify-content:center}
+.fairy .top h1,.fairy .top .lead{text-align:left}.fairy .top .lead{margin-bottom:12px}.fairy #perch{display:block}
+#fay{position:fixed;inset:0;z-index:4;width:100%;height:100%;pointer-events:none}
+.hot{opacity:0;transition:opacity .7s}.lit .hot{opacity:1}
+.nums{opacity:0;transform:translateY(14px);transition:opacity .8s .15s,transform .8s .15s;margin-top:16px}.lit .nums{opacity:1;transform:none}
 .who{text-align:center;margin:0 0 16px}
 .who b{display:block;font-size:22px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
 .who span{color:var(--soft);font-size:15px}
@@ -76,21 +91,19 @@ h1{transition-delay:.3s}.lead{transition-delay:.45s}#f{transition-delay:.6s}.inf
 <div class="in">
  <p class="sr">Иргэний нисэхийн залуучуудын зөвлөл. Aviation Gala Ball 2027</p>
  <section id="find">
-  <h1>Таны суудал</h1>
-  <p class="lead" id="lead">Нэр эсвэл утасны дугаараа оруулна уу</p>
+  <div class="top"><h1>Таны суудал</h1>
+  <p class="lead" id="lead">Нэр эсвэл утасны дугаараа оруулна уу</p><div id="perch"></div></div>
   <form id="f" novalidate>
-   <input id="q" aria-labelledby="lead" placeholder="Нэр эсвэл утас" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="search" maxlength="80">
+   <div class="box"><input id="q" role="combobox" aria-expanded="false" aria-controls="pick" aria-autocomplete="list" aria-labelledby="lead" placeholder="Нэр эсвэл утас" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="search" maxlength="80">
+   <ul class="pick" id="pick" role="listbox" aria-label="Нэрийн сонголт" hidden></ul></div>
    <button class="go" id="go">Суудлаа хайх</button>
   </form>
   <p class="msg" id="msg" role="status"></p>
-  <ul class="pick" id="pick"></ul>
  </section>
  <section id="res" hidden tabindex="-1" style="outline:0">
   <p class="who"><b id="rn"></b><span id="ru"></span></p>
-  <div class="nums" id="nums"><div><span>Ширээ</span><strong id="rt"></strong></div><div id="sbox"><span>Суудал</span><strong id="rs"></strong></div></div>
-  <h2>Танхим дахь байрлал</h2>
-  <p class="hint">Таны ширээг алтлаг өнгөөр тэмдэглэв.</p>
   <div id="map"></div>
+  <div class="nums" id="nums"><div><span>Ширээ</span><strong id="rt"></strong></div><div id="sbox"><span>Суудал</span><strong id="rs"></strong></div></div>
   <div id="closeWrap"><h2>Ширээн дэх суудал</h2>
   <p class="hint">1-р суудал тайзны талд, цааш цагийн зүүний дагуу.</p>
   <div class="close" id="close"></div></div>
@@ -104,6 +117,7 @@ h1{transition-delay:.3s}.lead{transition-delay:.45s}#f{transition-delay:.6s}.inf
 </div>
 </main>
 <script src="assets/config.js?v=2"></script>
+<script src="assets/fairy.js?v=1"></script>
 <script>
 
 // Ширээний төв [x, y], тайз дээд талд. Индекс 0 = 1-р ширээ.
@@ -125,13 +139,19 @@ function chairs(cx, cy, r, size, seat, labels) {
 function drawMap(t, seat) {
   var s = '<svg class="map" viewBox="0 0 920 1000" role="img" aria-label="Танхимын зураг, ' + t + '-р ширээ">' +
     '<rect x="303" y="30" width="399" height="150" rx="6" fill="#1c3aa0"/><text x="502" y="105" font-size="38" font-weight="700" fill="#fff">ТАЙЗ</text>';
-  T.forEach(function (p, i) {
-    var on = i + 1 === t;
-    if (on) s += '<circle class="pulse" cx="' + p[0] + '" cy="' + p[1] + '" r="58" fill="none" stroke="#f8e3a6" stroke-width="5"/>';
-    s += chairs(p[0], p[1], 48, 7, on ? seat : 0) +
+  function table(p, n, on, sel) {
+    return chairs(p[0], p[1], 48, 7, on ? sel : 0) +
       '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="37" fill="' + (on ? '#e6b95c' : '#13256a') + '" stroke="' + (on ? '#fff' : '#4a5fa5') + '" stroke-width="2"/>' +
-      '<text x="' + p[0] + '" y="' + (p[1] + 1) + '" font-size="' + (on ? 42 : 32) + '" font-weight="' + (on ? 800 : 700) + '" fill="' + (on ? '#1b1403' : '#d5dcf5') + '">' + (i + 1) + '</text>';
-  });
+      '<text x="' + p[0] + '" y="' + (p[1] + 1) + '" font-size="' + (on ? 42 : 32) + '" font-weight="' + (on ? 800 : 700) + '" fill="' + (on ? '#1b1403' : '#d5dcf5') + '">' + n + '</text>';
+  }
+  T.forEach(function (p, i) { s += table(p, i + 1, false, 0); });
+  var c = T[t - 1];
+  if (c) {
+    s += '<defs><radialGradient id="gl"><stop offset=".3" stop-color="#ffd98a" stop-opacity=".75"/><stop offset="1" stop-color="#ffb84a" stop-opacity="0"/></radialGradient></defs><g class="hot" id="hot"><circle cx="' + c[0] + '" cy="' + c[1] + '" r="118" fill="url(#gl)"/>' +
+      '<circle class="pulse" cx="' + c[0] + '" cy="' + c[1] + '" r="58" fill="none" stroke="#f8e3a6" stroke-width="5"/>' + table(c, t, true, seat);
+    if (seat) { var a = (-90 + 360 / SEATS * (seat - 1)) * Math.PI / 180, x = c[0] + 48 * Math.cos(a), y = c[1] + 48 * Math.sin(a); s += '<circle cx="' + x + '" cy="' + y + '" r="24" fill="url(#gl)"/><circle cx="' + x + '" cy="' + y + '" r="12" fill="#fff" stroke="#e6b95c" stroke-width="4"/>'; }
+    s += '</g>';
+  }
   return s + '<path d="M470 975H605" stroke="#e6b95c" stroke-width="8" stroke-linecap="round"/><text x="537" y="935" font-size="30" font-weight="700" fill="#f8e3a6">ОРЦ</text></svg>';
 }
 function drawClose(t, seat) {
@@ -147,8 +167,9 @@ function show(g) {
   $('nums').className = g.seat ? 'nums' : 'nums one';
   $('map').innerHTML = drawMap(Number(g.table), Number(g.seat));
   $('close').innerHTML = g.seat ? drawClose(Number(g.table), Number(g.seat)) : '';
-  $('find').hidden = true; $('res').hidden = false; $('res').focus({ preventScroll: true });
-  $('res').scrollIntoView({ block: 'start' });
+  $('find').hidden = true; $('res').hidden = false; $('res').className = ''; $('res').focus({ preventScroll: true });
+  scrollTo(0, $('res').getBoundingClientRect().top + scrollY - 14);
+  Fairy.light($('hot') || $('map'), function () { $('res').className = 'lit'; });
 }
 function demoSearch(q) {
   var d = [['Жишээ Болд', '99000001', 3, 1], ['Жишээ Сараа', '99000002', 12, 5], ['Жишээ Тэмүүлэн', '99000003', 22, 8]];
@@ -171,37 +192,80 @@ var MSG = {
   short: 'Нэрийнхээ дор хаяж 3 үсгийг оруулна уу.',
   phone: 'Утасны дугаар 8 оронтой байх ёстой.',
   none: 'Олдсонгүй. Нэрээ кирилл үсгээр, эсвэл бүртгүүлсэн утасны дугаараа оруулж үзнэ үү. Болохгүй бол бүртгэлийн ширээнд хандана уу.',
-  net: 'Холболт амжилтгүй боллоо. Интернэтээ шалгаад дахин хайна уу.',
-  many: 'Нэрээ сонгоно уу.',
-  more: 'Ижил нэртэй хүн олон байна. Нэрээ сонгох, эсвэл овог нэрээ хамт оруулна уу.'
+  net: 'Холболт амжилтгүй боллоо. Интернэтээ шалгаад дахин хайна уу.'
 };
+/* Нэрийн сонголт: 3 үсэг бичмэгц гарч ирнэ */
+var items = [], act = -1, seq = 0, timer = 0, memo = {};
+function lookup(q) {
+  var k = q.toLowerCase().replace(/\s+/g, ' ').trim();
+  if (memo[k]) return Promise.resolve(memo[k]);
+  return ask(q, 3).then(function (d) { if (d.ok) { memo[k] = d; setTimeout(function () { delete memo[k]; }, 45000); } return d; });
+}
+function closeList() { $('pick').hidden = true; $('q').setAttribute('aria-expanded', 'false'); $('q').removeAttribute('aria-activedescendant'); act = -1; }
+function openList() { $('pick').hidden = false; $('q').setAttribute('aria-expanded', 'true'); }
+function note(text) { items = []; act = -1; $('pick').textContent = ''; var li = document.createElement('li'); li.className = 'note'; li.textContent = text; $('pick').append(li); openList(); }
+function mark(i) {
+  act = i; [].forEach.call($('pick').querySelectorAll('[role=option]'), function (o, j) { o.setAttribute('aria-selected', j === i); });
+  if (i >= 0) $('q').setAttribute('aria-activedescendant', 'o' + i); else $('q').removeAttribute('aria-activedescendant');
+}
+function list(d) {
+  if (!d.results.length) { note('Ийм нэр олдсонгүй. Кирилл үсгээр эсвэл утасны дугаараар хайж үзнэ үү.'); return; }
+  items = d.results; act = -1; $('pick').textContent = '';
+  items.forEach(function (g, i) {
+    var li = document.createElement('li'), n = document.createElement('b'), u = document.createElement('span');
+    li.id = 'o' + i; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', 'false');
+    n.textContent = g.name; u.textContent = g.unit; li.append(n, u);
+    li.onclick = function () { choose(g); }; $('pick').append(li);
+  });
+  if (d.more) { var m = document.createElement('li'); m.className = 'note'; m.textContent = 'Нэр олон байна. Үргэлжлүүлэн бичнэ үү.'; $('pick').append(m); }
+  openList(); Fairy.sparkle();
+}
+function choose(g) { seq++; clearTimeout(timer); closeList(); $('msg').textContent = ''; $('q').blur(); show(g); }
+function typed() {
+  var q = $('q').value.trim(), digits = q.replace(/\D/g, ''), id = ++seq;
+  clearTimeout(timer); $('msg').textContent = '';
+  var ready = digits.length >= 4 ? digits.length === 8 || digits.length === 11 : q.split(/[\s.]+/).some(function (w) { return w.replace(/[^а-яёөүa-z]/gi, '').length >= 3; });
+  if (!ready) { closeList(); return; }
+  timer = setTimeout(function () {
+    if ($('pick').hidden) note('Хайж байна…');
+    lookup(q).then(function (d) { if (id !== seq) return; if (d.ok) list(d); else closeList(); }).catch(function () { if (id === seq) { closeList(); $('msg').textContent = MSG.net; } });
+  }, 300);
+}
+$('q').addEventListener('input', typed);
+$('q').addEventListener('focus', function () { if (items.length && $('pick').hidden && $('q').value.trim().length >= 3) openList(); });
+$('q').addEventListener('keydown', function (e) {
+  if ($('pick').hidden || !items.length) return;
+  if (e.key === 'ArrowDown') { e.preventDefault(); mark((act + 1) % items.length); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); mark((act - 1 + items.length) % items.length); }
+  else if (e.key === 'Escape') closeList();
+  else if (e.key === 'Enter' && act >= 0) { e.preventDefault(); choose(items[act]); }
+});
+$('pick').addEventListener('pointerdown', function (e) { if (e.pointerType === 'mouse') e.preventDefault(); });
+document.addEventListener('pointerdown', function (e) { if (!e.target.closest('.box')) closeList(); });
 $('f').addEventListener('submit', function (e) {
   e.preventDefault();
-  var q = $('q').value.trim();
-  $('pick').textContent = ''; $('msg').textContent = '';
+  var q = $('q').value.trim(), id = ++seq;
+  clearTimeout(timer); $('msg').textContent = '';
   if (q.length < 3) { $('msg').textContent = MSG.short; return; }
   $('go').disabled = true; $('go').textContent = 'Хайж байна…';
-  ask(q, 3).then(function (d) {
-    if (!d.ok) { $('msg').textContent = MSG[d.error] || MSG.net; return; }
-    if (!d.results.length) { $('msg').textContent = MSG.none; return; }
-    if (d.results.length === 1) { $('q').blur(); show(d.results[0]); return; }
-    $('msg').textContent = d.more ? MSG.more : MSG.many;
-    d.results.forEach(function (g) {
-      var li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('b'), u = document.createElement('span');
-      b.type = 'button'; n.textContent = g.name; u.textContent = g.unit; b.append(n, u); b.onclick = function () { show(g); };
-      li.append(b); $('pick').append(li);
-    });
+  lookup(q).then(function (d) {
+    if (id !== seq) return;
+    if (!d.ok) { closeList(); $('msg').textContent = MSG[d.error] || MSG.net; return; }
+    if (!d.results.length) { closeList(); $('msg').textContent = MSG.none; return; }
+    if (d.results.length === 1) { choose(d.results[0]); return; }
+    list(d);
   }).catch(function () { $('msg').textContent = MSG.net; })
     .then(function () { $('go').disabled = false; $('go').textContent = 'Суудлаа хайх'; });
 });
 $('again').onclick = function () {
-  $('res').hidden = true; $('find').hidden = false; $('q').value = ''; $('msg').textContent = ''; $('pick').textContent = ''; $('q').focus();
+  $('res').hidden = true; $('find').hidden = false; $('q').value = ''; $('msg').textContent = ''; items = []; closeList(); scrollTo(0, 0); $('q').focus({ preventScroll: true }); Fairy.home();
 };
 $('demo').hidden = !!API_URL;
 
 /* Санта нээх үед доороос дээш нисээд од болж алга болно. Хар дэвсгэртэй видеог WebGL-ээр тунгалаг болгоно.
    Видео тоглох боломжгүй эсвэл сүлжээ удаан бол хайлтын хэсэг шууд гарна. */
 var stopFly = function () {};
+if (document.documentElement.classList.contains('fairy')) setTimeout(function () { Fairy.load($('perch')); }, 1200);
 (function () {
   if (!document.documentElement.classList.contains('intro')) return;
   var c = document.createElement('canvas'), v = document.createElement('video'), done = false, skip = document.createElement('button');
