@@ -37,6 +37,7 @@ var Fairy = (function () {
   }
   function size() { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; }
   function run() { if (!raf && f && !document.hidden) raf = requestAnimationFrame(tick); }
+  function say(x) { if (window.log) log(x); }
   function rnd(a, b) { return a + Math.random() * (b - a); }
 
   function put(x, y, vx, vy, kind, s, life, g) { if (P.length < 520) P.push({ x: x, y: y, vx: vx, vy: vy, k: kind, s: s, l: life, a: 0, g: g || 0, p: Math.random() * 9 }); }
@@ -119,14 +120,14 @@ var Fairy = (function () {
     var y = Math.max(70, perchPos().y - 40);
     f = { pos: { x: W + 50, y: y, h: 104 }, face: 1, beam: 0 };
     put(W - 6, y, 0, 0, 'star', 130, .9); for (var i = 0; i < 46; i++) put(W - 4, y + rnd(-14, 14), rnd(-190, -15), rnd(-70, 70), Math.random() < .6 ? 'gold' : 'ice', rnd(4, 10), rnd(.6, 1.5), 20);
-    f.end = 'wave'; flyTo(perchPos, 2.1);
+    say('fairy нисэж эхэллээ'); f.end = 'wave'; flyTo(perchPos, 2.1, function () { say('fairy ирлээ'); });
   }
   return {
     load: function (el) {
       perch = el; img.decoding = 'async';
-      img.onload = function () { ready = true; if (wantEnter) enter(); };
-      img.onerror = function () { failed = true; document.documentElement.classList.remove('fairy'); };
-      img.src = 'assets/fairy.webp';
+      img.onload = function () { ready = true; say('fairy ачаалагдлаа ' + img.naturalWidth + 'x' + img.naturalHeight); if (wantEnter) enter(); };
+      img.onerror = function () { failed = true; say('fairy зураг нээгдсэнгүй'); document.documentElement.classList.remove('fairy'); };
+      img.src = 'assets/fairy.webp?v=1';
     },
     enter: enter,
     // onHit заавал дуудагдана: fairy байхгүй бол шууд

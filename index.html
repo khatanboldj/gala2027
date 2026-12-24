@@ -6,15 +6,27 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#020a26">
 <title>Таны суудал · Aviation Gala Ball 2027</title>
+<link rel="preload" as="image" href="assets/santa.webp?v=1">
 <script>
-// Нээлтийн хөдөлгөөн дуустал хайлтын хэсгийг нууна. Ямар ч тохиолдолд 9 секундийн дотор гарч ирнэ.
-if (!matchMedia('(prefers-reduced-motion:reduce)').matches && !(navigator.connection && navigator.connection.saveData)) document.documentElement.className = 'intro fairy';
+// Нээлтийн хөдөлгөөн дуустал хайлтын хэсгийг нууна. Бүх утсанд тоглоно, «Алгасах» товчтой.
+// Ямар ч тохиолдолд 13 секундийн дотор хайлт гарч ирнэ. Хаягт ?test=1 нэмбэл оношилгоо харагдана.
+document.documentElement.className = 'intro fairy';
+var LOG = [], T0 = Date.now();
+function log(x) { LOG.push(((Date.now() - T0) / 1000).toFixed(1) + 'с ' + x); var p = document.getElementById('diag'); if (p) p.textContent = LOG.join('\n'); }
+addEventListener('error', function (e) { log('АЛДАА: ' + (e.message || (e.target && e.target.src) || '?') + ' ' + (e.lineno || '')); }, true);
+addEventListener('unhandledrejection', function (e) { log('АЛДАА: ' + e.reason); });
+if (/[?&]test/.test(location.search)) addEventListener('DOMContentLoaded', function () {
+  var p = document.createElement('pre'); p.id = 'diag'; p.style.cssText = 'position:fixed;z-index:99;left:0;right:0;bottom:0;margin:0;padding:8px;background:rgba(0,0,0,.8);color:#7dffb0;font:12px/1.4 monospace;white-space:pre-wrap;pointer-events:none';
+  document.body.append(p);
+  log(navigator.userAgent.replace(/^.*?\((.*?)\).*?(Version\/\S+|CriOS\/\S+|FBAV\/\S+)?.*$/, '$1 $2'));
+  log('дэлгэц ' + innerWidth + 'x' + innerHeight + ' @' + devicePixelRatio + ', Reduce Motion: ' + (matchMedia('(prefers-reduced-motion:reduce)').matches ? 'ТИЙМ' : 'үгүй'));
+});
 function reveal() {
   if (!document.documentElement.classList.contains('intro')) return;
-  document.documentElement.classList.remove('intro');
+  document.documentElement.classList.remove('intro'); log('хайлт гарлаа');
   if (window.Fairy) setTimeout(Fairy.enter, 700);
 }
-setTimeout(reveal, 9000);
+setTimeout(reveal, 13000);
 </script>
 <link rel="stylesheet" href="assets/fonts.css">
 <style>
@@ -83,7 +95,6 @@ h1{transition-delay:.3s}.lead{transition-delay:.45s}#f{transition-delay:.6s}.inf
 .intro body::after{content:"";position:fixed;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#fff3cf;box-shadow:0 0 18px 7px rgba(255,205,120,.55);animation:tw 1.1s ease-in-out infinite alternate}
 @keyframes tw{from{opacity:.25;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
 [hidden]{display:none!important}
-@media (prefers-reduced-motion:reduce){.pulse{animation:none;opacity:.7}}
 </style>
 </head>
 <body>
@@ -119,7 +130,7 @@ h1{transition-delay:.3s}.lead{transition-delay:.45s}#f{transition-delay:.6s}.inf
 </div>
 </main>
 <script src="assets/config.js?v=2"></script>
-<script src="assets/fairy.js?v=1"></script>
+<script src="assets/fairy.js?v=2"></script>
 <script>
 
 // Ширээний төв [x, y], тайз дээд талд. Индекс 0 = 1-р ширээ.
@@ -267,7 +278,7 @@ $('demo').hidden = !!API_URL;
 /* Санта нээх үед доороос дээш нисээд од болж алга болно. Хөдөлгөөнт зураг (WebP) тул iPhone-ы Low Power Mode-д ч тоглоно.
    Зураг ачаалагдахгүй эсвэл сүлжээ удаан бол хайлтын хэсэг шууд гарна. */
 var stopFly = function () {};
-if (document.documentElement.classList.contains('fairy')) setTimeout(function () { Fairy.load($('perch')); }, 1200);
+setTimeout(function () { Fairy.load($('perch')); }, 1200);
 (function () {
   if (!document.documentElement.classList.contains('intro')) return;
   var im = new Image(), skip = document.createElement('button'), done = false, timers = [];
@@ -275,10 +286,11 @@ if (document.documentElement.classList.contains('fairy')) setTimeout(function ()
   function fade() { reveal(); skip.remove(); document.removeEventListener('click', end); im.style.opacity = 0; }
   function end() {
     if (done) return; done = true; timers.forEach(clearTimeout); fade();
-    setTimeout(function () { im.remove(); if (im.src) URL.revokeObjectURL(im.src); }, 1000);
+    setTimeout(function () { im.remove(); }, 1000);
   }
   stopFly = end;
   im.onload = function () {
+    log('Санта ачаалагдлаа ' + im.naturalWidth + 'x' + im.naturalHeight + (done ? ' (хожуу)' : ''));
     if (done || im.parentNode) return;
     im.className = innerWidth / innerHeight > .8 ? 'wide' : '';
     document.body.append(im);
@@ -286,10 +298,9 @@ if (document.documentElement.classList.contains('fairy')) setTimeout(function ()
     skip.onclick = end; document.addEventListener('click', end); // дэлгэцийн хаана ч дарж алгасаж болно
     timers.push(setTimeout(fade, 4550), setTimeout(end, 5500)); // 4.5 секундэд Санта гялбана
   };
-  im.onerror = end;
-  setTimeout(function () { if (!im.parentNode) end(); }, 5000); // удаан сүлжээнд хүлээлгэхгүй
-  fetch('assets/santa.webp?v=1').then(function (r) { if (!r.ok) throw 0; return r.blob(); })
-    .then(function (b) { if (!done) im.src = URL.createObjectURL(b); }).catch(end);
+  im.onerror = function () { log('Санта зураг нээгдсэнгүй'); end(); };
+  setTimeout(function () { if (!done && !im.parentNode) { log('Санта: сүлжээ удаан'); end(); } }, 7000); // удаан сүлжээнд хүлээлгэхгүй
+  im.src = 'assets/santa.webp?v=1';
 })();
 </script>
 </body>
