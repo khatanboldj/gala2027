@@ -34,6 +34,32 @@ li em{font-style:normal;color:#4a567e}li .w{color:#a2261d;font-weight:700}
 .bar{position:fixed;inset:auto 0 0;background:#071440;color:#fff;padding:12px 16px}
 .bar>div{max-width:860px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
 .bar p{flex:1 1 220px;margin:0}.bar .btn{height:44px}.bar .btn.gold{background:#e6b95c;color:#1b1403}.bar .ghost{background:none;color:#fff;border-color:#fff}
+li .g{justify-self:end;width:40px;height:44px;display:grid;place-items:center;color:#6b78a3;font-size:20px;line-height:1;touch-action:none;cursor:grab}
+li button.has{grid-template-columns:44px 1fr 40px;padding-right:4px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+li.over button,.card.over h3{background:#ffe7b0!important;box-shadow:inset 0 0 0 2px #b57b12}
+li.src button{opacity:.35}
+.dragging,.dragging *{cursor:grabbing!important}
+#ghost{position:fixed;left:0;top:0;z-index:9;pointer-events:none;max-width:260px;padding:10px 14px;border-radius:10px;background:#14297a;color:#fff;font-weight:700;box-shadow:0 8px 24px rgba(7,20,64,.35)}
+#ghost small{display:block;font-weight:500;color:#f8e3a6}
+#dock{position:fixed;inset:0 0 auto;z-index:8;display:grid;grid-template-columns:repeat(9,1fr);gap:4px;padding:8px;background:#071440}
+#dock i{font-style:normal;height:38px;display:grid;place-items:center;border-radius:8px;background:#1c3480;color:#fff;font-weight:700}
+#dock i.cur{background:#fff;color:#14297a}#dock i.full{opacity:.6}#dock i.over{background:#e6b95c;color:#1b1403;opacity:1}
+.tip{margin:0 0 10px;color:#4a567e;font-size:15px}
+#board{display:none}
+.msg.row{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.msg button{flex:none;height:40px;padding:0 16px;border:1.5px solid #14297a;border-radius:8px;background:#fff;font-weight:700;color:#14297a}
+@media (min-width:1000px){
+ header div,main,.bar>div{max-width:1500px}
+ #one{display:none}#board{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+ .card{border-radius:12px;background:#fff;overflow:hidden}
+ .card h3{display:flex;justify-content:space-between;margin:0;padding:9px 14px;background:#14297a;color:#fff;font-size:16px}
+ .card.over h3{color:#1b1403}.card h3 span{font-weight:500}
+ .card li button{grid-template-columns:26px 1fr;min-height:34px;padding:4px 14px}
+ .card li button.has{grid-template-columns:26px 1fr 22px;padding-right:6px;cursor:grab}
+ .card li .n{font-size:15px}.card li strong{font-size:14px;font-weight:600;line-height:1.3}
+ .card li small{display:none}.card li small.w{display:block}.card li .g{width:22px;height:24px;font-size:15px}
+ #msg{position:sticky;top:8px;z-index:3}
+}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -46,45 +72,64 @@ li em{font-style:normal;color:#4a567e}li .w{color:#a2261d;font-weight:700}
  <label for="q">Зочин хайх</label><input id="q" placeholder="Нэр эсвэл газар" autocomplete="off">
  <ul id="found" style="margin-top:8px"></ul>
  <div id="uw" hidden><h2>Анхаарах зочид</h2><ul id="un"></ul></div>
- <h2>Ширээ</h2><div class="grid" id="grid"></div>
- <h2 id="th"></h2><ul id="seats"></ul>
+ <h2>Ширээ</h2>
+ <p class="tip">Зочныг чирээд өөр хүн дээр тавибал байр нь солигдоно, сул суудал дээр тавибал зөөгдөнө. Утсан дээр <b aria-hidden="true">⠿</b> тэмдгээс нь чирнэ.</p>
+ <div id="one"><div class="grid" id="grid"></div><h2 id="th"></h2><ul id="seats"></ul></div>
+ <div id="board"></div>
 </div>
 </main>
+<div id="dock" hidden></div><div id="ghost" hidden></div>
 <div class="bar" id="bar" hidden><div><p id="bt" role="status"></p><button class="btn gold" id="yes">Солих</button><button class="btn ghost" id="off">Суудлаас хасах</button><button class="btn ghost" id="no">Болих</button></div></div>
 <script src="assets/config.js?v=2"></script>
 <script>
 
-var $ = function (i) { return document.getElementById(i); }, D = null, code = '', cur = 1, pick = null, dest = null, busy = false;
-var ERR = { code: 'Код буруу байна.', stale: 'Энэ суудлыг өөр хүн дөнгөж сая өөрчилсөн байна. Жагсаалтыг шинэчиллээ, дахин оролдоно уу.', server: 'Алдаа гарлаа. Дахин оролдоно уу.', none: 'API_URL тохируулаагүй байна.' };
+var $ = function (i) { return document.getElementById(i); }, D = null, code = '', cur = 1, pick = null, dest = null;
+var queue = [], sending = false, drag = null, swallow = false, back = null;
+var ERR = { code: 'Код буруу байна.', stale: 'Энэ суудлыг өөр хүн дөнгөж сая өөрчилсөн байна. Жагсаалтыг шинэчиллээ, дахин оролдоно уу.', server: 'Хадгалж чадсангүй. Жагсаалтыг шинэчиллээ, дахин оролдоно уу.', none: 'API_URL тохируулаагүй байна.' };
 function call(b) {
   if (!API_URL) return Promise.resolve({ ok: false, error: 'none' });
   b.code = code;
   return fetch(API_URL, { method: 'POST', body: JSON.stringify(b) }).then(function (r) { return r.json(); }).catch(function () { return { ok: false, error: 'server' }; });
 }
-function say(t, err) { $('msg').textContent = t || ''; $('msg').className = err ? 'msg err' : 'msg'; }
+function say(t, err, undo) {
+  var m = $('msg'); m.textContent = ''; m.className = 'msg' + (err ? ' err' : '') + (undo ? ' row' : '');
+  if (!t) return;
+  m.append(el('span', '', t));
+  if (undo) { var b = el('button', '', 'Буцаах'); b.type = 'button'; b.onclick = undoLast; m.append(b); }
+}
 function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
 function at(t, s) { return D.guests.filter(function (g) { return g.table === t && g.seat === s; })[0]; }
+function byId(id) { return D.guests.filter(function (g) { return g.id === id; })[0]; }
+function count(t) { return D.guests.filter(function (g) { return g.table === t; }).length; }
 function where(g) { return g.table ? g.table + '-р ширээ, ' + g.seat + '-р суудал' : 'суудалгүй'; }
-function row(n, g, click) {
-  var li = el('li'), b = el('button'), d = el('span'); b.type = 'button';
+function row(n, g, click, t, s) {
+  var li = el('li'), b = el('button', g ? 'has' : ''), d = el('span'); b.type = 'button';
+  if (t) { li.dataset.t = t; li.dataset.s = s; }
   b.append(el('span', 'n', n), d);
   if (g) {
+    li.dataset.id = g.id;
     d.append(el('strong', '', g.name), el('small', '', g.dep || g.unit));
     if (g.off) d.append(el('small', 'w', 'Ирэхгүй гэж бүртгэгдсэн'));
+    var h = el('span', 'g', '⠿'); h.setAttribute('aria-hidden', 'true'); b.append(h);
+    if (drag && drag.g.id === g.id) li.className = 'src';
   } else d.append(el('em', '', 'Сул'));
   b.onclick = click; li.append(b); return li;
 }
+function seats(ul, t) {
+  for (var s = 1; s <= D.seats; s++) (function (s) { var g = at(t, s); ul.append(row(s, g, function () { tap(t, s, g); }, t, s)); })(s);
+}
 function draw() {
-  $('sub').textContent = D.who + (D.mirror ? ' · Эх шийттэй холбогдсон' : ' · Эх шийт рүү бичихгүй');
-  $('grid').textContent = '';
+  $('sub').textContent = D.who + (D.mirror ? ' · Эх шийттэй холбогдсон' : ' · Эх шийт рүү бичихгүй') + (queue.length ? ' · Хадгалж байна…' : '');
+  $('grid').textContent = ''; $('board').textContent = '';
   for (var t = 1; t <= D.tables; t++) (function (t) {
-    var n = D.guests.filter(function (g) { return g.table === t; }).length, b = el('button');
-    b.type = 'button'; b.setAttribute('aria-pressed', t === cur); b.append(el('b', '', t), el('span', '', n + '/' + D.seats));
+    var n = count(t), b = el('button');
+    b.type = 'button'; b.dataset.table = t; b.setAttribute('aria-pressed', t === cur); b.append(el('b', '', t), el('span', '', n + '/' + D.seats));
     b.onclick = function () { cur = t; draw(); if (innerHeight < 900) $('th').scrollIntoView({ block: 'start' }); };
     $('grid').append(b);
+    var c = el('section', 'card'), h = el('h3', '', t + '-р ширээ'), ul = el('ul');
+    c.dataset.table = t; h.append(el('span', '', n + '/' + D.seats)); seats(ul, t); c.append(h, ul); $('board').append(c);
   })(t);
-  $('th').textContent = cur + '-р ширээний суудал'; $('seats').textContent = '';
-  for (var s = 1; s <= D.seats; s++) (function (s) { var g = at(cur, s); $('seats').append(row(s, g, function () { tap(cur, s, g); })); })(s);
+  $('th').textContent = cur + '-р ширээний суудал'; $('seats').textContent = ''; seats($('seats'), cur);
   var u = D.guests.filter(function (g) { return !g.table || g.off; });
   $('uw').hidden = !u.length; $('un').textContent = '';
   u.forEach(function (g) { $('un').append(row(g.table || '–', g, function () { choose(g); })); });
@@ -96,6 +141,8 @@ function find() {
   D.guests.filter(function (g) { return (g.name + ' ' + g.unit + ' ' + g.dep).toLowerCase().indexOf(k) >= 0; }).slice(0, 12)
     .forEach(function (g) { $('found').append(row(g.table || '–', g, function () { $('q').value = ''; if (g.table) cur = g.table; choose(g); })); });
 }
+
+/* Дарж сонгох горим */
 function choose(g) { pick = g; dest = null; say(''); draw(); }
 function tap(t, s, g) {
   if (!pick) { if (g) choose(g); return; }
@@ -111,35 +158,130 @@ function bar() {
     : dest.g ? pick.name + ' болон ' + dest.g.name + ' хоёрын байрыг солих уу?'
     : pick.name + ': ' + where(pick) + ' → ' + dest.t + '-р ширээ, ' + dest.s + '-р суудал';
 }
-function send(t, s, other) {
-  if (busy) return; busy = true;
-  ['yes', 'off', 'no'].forEach(function (i) { $(i).disabled = true; });
-  var p = pick; $('bt').textContent = 'Хадгалж байна…';
-  call({ a: 'move', id: p.id, name: p.name, from: p.table ? p.table + '-' + p.seat : '', table: t, seat: s, other: other ? other.id : 0 }).then(function (d) {
-    busy = false; ['yes', 'off', 'no'].forEach(function (i) { $(i).disabled = false; });
+$('yes').onclick = function () { act(pick, dest.t, dest.s); };
+$('off').onclick = function () { act(pick, 0, 0); };
+$('no').onclick = function () { pick = dest = null; bar(); };
+
+/* Өөрчлөлт: дэлгэц дээр шууд харуулж, ар талд дарааллаар хадгална */
+function act(g, t, s) {
+  var o = t ? at(t, s) : null, ot = g.table, os = g.seat;
+  if (o && o.id === g.id) return;
+  if (o && !g.table) { say('Энэ суудал эзэнтэй. ' + g.name + '-д сул суудал сонгоно уу.', true); pick = dest = null; bar(); return; }
+  queue.push({ a: 'move', id: g.id, name: g.name, from: ot ? ot + '-' + os : '', table: t, seat: s, other: o ? o.id : 0 });
+  g.table = t; g.seat = t ? s : 0;
+  if (o) { o.table = ot; o.seat = os; }
+  back = { id: g.id, t: ot, s: os };
+  pick = dest = null; if (t) cur = t;
+  say(o ? g.name + ' ↔ ' + o.name + ': байр солигдлоо.' : g.name + ': ' + where(g) + '.', false, true);
+  draw(); flush();
+}
+function undoLast() { var b = back, g = b && byId(b.id); if (g) act(g, b.t, b.s); }
+function flush() {
+  if (sending || !queue.length) return;
+  sending = true;
+  call(queue[0]).then(function (d) {
+    sending = false;
     if (d.ok) {
-      D = d; pick = dest = null; if (t) cur = t;
-      var w = d.mirror && d.guests.some(function (g) { return g.wait && (g.id === p.id || (other && g.id === other.id)); });
-      say('Хадгаллаа. Зочны QR хуудас шинэчлэгдлээ.' + (w ? ' Эх шийтэд хараахан бичигдээгүй, 5 минутын дотор дахин оролдоно.' : ''));
-      draw(); return;
+      queue.shift();
+      if (queue.length) { flush(); return; }
+      settle(d); return;
     }
-    pick = dest = null; bar(); say(ERR[d.error] || ERR.server, true); if (d.error === 'stale') load(true); else draw();
+    queue = []; back = null; pick = dest = null; endDrag(); say(ERR[d.error] || ERR.server, true); load(true);
   });
 }
-$('yes').onclick = function () { send(dest.t, dest.s, dest.g); };
-$('off').onclick = function () { send(0, 0, null); };
-$('no').onclick = function () { pick = dest = null; bar(); };
+function settle(d) { if (drag) { drag.next = d; return; } D = d; if (pick) pick = byId(pick.id) || null; draw(); }
+addEventListener('beforeunload', function (e) { if (queue.length) e.preventDefault(); });
+
+/* Чирж солих: хулганаар мөрөн дээрээс, хуруугаар ⠿ тэмдгээс */
+document.addEventListener('pointerdown', function (e) {
+  swallow = false;
+  if (!D || drag || e.button || !e.isPrimary) return;
+  var li = e.target.closest('li[data-id]');
+  if (!li || (e.pointerType !== 'mouse' && !e.target.closest('.g'))) return;
+  drag = { g: byId(Number(li.dataset.id)), x: e.clientX, y: e.clientY, on: false, pid: e.pointerId, li: li };
+});
+document.addEventListener('pointermove', function (e) {
+  if (!drag || e.pointerId !== drag.pid) return;
+  if (!drag.on) {
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+    startDrag();
+  }
+  drag.x = e.clientX; drag.y = e.clientY; hover();
+});
+document.addEventListener('pointerup', function (e) {
+  if (!drag || e.pointerId !== drag.pid) return;
+  if (!drag.on) { drag = null; return; }
+  hover(); var g = drag.g, h = drag.hit, n = drag.next; swallow = true; endDrag();
+  if (!h) { if (n) D = n; draw(); return; }
+  if (h.s) { act(g, h.t, h.s); return; }
+  if (h.t === g.table) return;
+  for (var s = 1; s <= D.seats; s++) if (!at(h.t, s)) { act(g, h.t, s); return; }
+  say(h.t + '-р ширээ дүүрсэн. Солих хүнийхээ дээр нь тавина уу.', true);
+});
+document.addEventListener('pointercancel', function () { if (drag) { var n = drag.next; endDrag(); if (n) settle(n); } });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && drag) { var n = drag.next; swallow = true; endDrag(); if (n) settle(n); } });
+document.addEventListener('click', function (e) { if (swallow) { swallow = false; e.preventDefault(); e.stopPropagation(); } }, true);
+document.addEventListener('dragstart', function (e) { e.preventDefault(); });
+function wide() { return matchMedia('(min-width:1000px)').matches; }
+function startDrag() {
+  drag.on = true; pick = dest = null; bar();
+  $('app').setPointerCapture(drag.pid);
+  drag.li.classList.add('src'); document.body.classList.add('dragging');
+  $('ghost').textContent = ''; $('ghost').append(el('span', '', drag.g.name), el('small', '', '')); $('ghost').hidden = false;
+  if (!wide()) dock();
+  drag.raf = requestAnimationFrame(scrollEdge);
+}
+function dock() {
+  $('dock').textContent = ''; $('dock').hidden = false;
+  for (var t = 1; t <= D.tables; t++) { var i = el('i', (t === cur ? 'cur' : '') + (count(t) >= D.seats ? ' full' : ''), t); i.dataset.table = t; $('dock').append(i); }
+}
+function hover() {
+  var e = document.elementFromPoint(drag.x, drag.y), li = e && e.closest('li[data-s]'), tb = !li && e && e.closest('[data-table]');
+  var o = li || tb, t = o ? Number(li ? li.dataset.t : tb.dataset.table) : 0, s = li ? Number(li.dataset.s) : 0, w = '';
+  document.querySelectorAll('.over').forEach(function (x) { if (x !== o) x.classList.remove('over'); });
+  if (t && !(t === drag.g.table && (s === drag.g.seat || !s))) {
+    var x = s ? at(t, s) : null, bad = x && !drag.g.table;
+    if (!bad) o.classList.add('over');
+    drag.hit = bad ? null : { t: t, s: s };
+    w = bad ? 'Энэ суудал эзэнтэй' : x ? '↔ ' + x.name : '→ ' + t + '-р ширээ' + (s ? ', ' + s + '-р суудал' : '');
+  } else drag.hit = null;
+  var G = $('ghost'); G.lastChild.textContent = w || 'Суудал дээр тавина уу';
+  G.style.transform = 'translate(' + Math.max(8, Math.min(innerWidth - G.offsetWidth - 8, drag.x + 14)) + 'px,' + Math.max(8, Math.min(innerHeight - G.offsetHeight - 8, drag.y - G.offsetHeight - 14)) + 'px)';
+  // Утсан дээр: дээд эгнээний ширээн дээр түр байлгахад тэр ширээ нээгдэнэ
+  var k = tb && !$('dock').hidden && t !== cur ? t : 0;
+  if (k !== drag.wait) {
+    clearTimeout(drag.timer); drag.wait = k;
+    if (k) drag.timer = setTimeout(function () { if (!drag) return; cur = k; draw(); dock(); scrollTo(0, scrollY + $('th').getBoundingClientRect().top - $('dock').offsetHeight - 8); hover(); }, 400);
+  }
+}
+function scrollEdge() {
+  if (!drag || !drag.on) return;
+  var top = $('dock').hidden ? 0 : $('dock').offsetHeight, y = drag.y, v = 0;
+  if (y > innerHeight - 70) v = (y - innerHeight + 70) / 5; else if (y >= top && y < top + 60 && !(top && y < top)) v = (y - top - 60) / 5;
+  if (v) { scrollBy(0, v); hover(); }
+  drag.raf = requestAnimationFrame(scrollEdge);
+}
+function endDrag() {
+  if (!drag) return;
+  clearTimeout(drag.timer); cancelAnimationFrame(drag.raf);
+  $('ghost').hidden = $('dock').hidden = true; document.body.classList.remove('dragging');
+  document.querySelectorAll('.over,.src').forEach(function (x) { x.classList.remove('over', 'src'); });
+  drag = null;
+}
+
 $('q').oninput = find;
 function load(keep) {
   return call({ a: 'list' }).then(function (d) {
-    if (!d.ok) { if (!D) $('login').hidden = false; say(ERR[d.error] || ERR.server, true); return; }
-    D = d; $('login').hidden = true; $('app').hidden = false; if (!keep) say(''); draw();
+    if (!d.ok) { if (!D) $('login').hidden = false; if (!keep) say(ERR[d.error] || ERR.server, true); return; }
+    if (queue.length) return;
+    $('login').hidden = true; $('app').hidden = false; if (!keep) say('');
+    if (D) settle(d); else { D = d; draw(); }
     try { sessionStorage.setItem('code', code); } catch (e) {}
   });
 }
 $('login').onsubmit = function (e) { e.preventDefault(); code = $('code').value.trim(); say('Шалгаж байна…'); load(); };
 // Өөр зохион байгуулагчийн өөрчлөлтийг авна
-setInterval(function () { if (D && !pick && !busy && !document.hidden) call({ a: 'list' }).then(function (d) { if (d.ok && !pick && !busy) { D = d; draw(); } }); }, 45000);
+setInterval(function () { if (D && !pick && !drag && !queue.length && !document.hidden) load(true); }, 45000);
 try { code = sessionStorage.getItem('code') || ''; } catch (e) {}
 if (code) load();
 </script>
