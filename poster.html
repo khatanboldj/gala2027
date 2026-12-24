@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<title>QR постер · Aviation Gala Ball 2027</title>
+<link rel="stylesheet" href="assets/fonts.css">
+<style>
+@page{size:297mm 420mm;margin:0}
+*{box-sizing:border-box}
+body{margin:0;background:#444;font-family:Montserrat,sans-serif;font-weight:500;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.bar{display:flex;gap:8px;align-items:center;padding:12px;background:#222;color:#fff}
+.bar input{flex:1;max-width:560px;padding:10px;font:inherit}.bar button{padding:10px 18px;font:inherit}
+.p{position:relative;width:297mm;height:420mm;margin:0 auto;overflow:hidden;background:#020a26;color:#fff;text-align:center}
+.p .bg{position:absolute;left:9.1mm;top:0;width:278.8mm;height:420mm}
+.c{position:absolute;left:0;right:0;top:155mm}
+h1{margin:0;font-size:19mm;font-weight:800;line-height:1;color:#f8e3a6}
+.s{margin:4mm 0 6mm;font-size:6.6mm}
+.q{width:104mm;height:104mm;margin:0 auto;padding:3mm;background:#fff;border:1.2mm solid #e6b95c;border-radius:6mm}
+.q svg{display:block;width:100%;height:100%}
+.st{width:186mm;margin:6mm auto 0;display:grid;grid-template-columns:repeat(3,1fr)}
+.st b{display:block;width:11mm;height:11mm;margin:0 auto 2mm;border-radius:50%;background:#e6b95c;color:#1b1403;font-weight:800;font-size:6.4mm;line-height:11mm}
+.st span{font-size:5mm;font-weight:700}
+.d{position:absolute;left:62mm;right:62mm;bottom:15mm;padding:2.5mm 0;font-size:8mm;font-weight:700;line-height:1.35;background:rgba(2,10,38,.78);border-radius:3mm}
+.d small{display:block;font-size:5.4mm;font-weight:500}
+.none{color:#8a1c1c;font-size:6mm;font-weight:700;display:grid;place-items:center;height:100%}
+@media print{.bar{display:none}}
+</style>
+</head>
+<body>
+<div class="bar"><label for="u">Хуудасны хаяг</label><input id="u"><button onclick="print()">Хэвлэх / PDF (A3)</button></div>
+<div class="p">
+ <img class="bg" src="assets/bg.jpg" alt="Aviation Gala Ball 2027">
+ <div class="c"><h1>ТАНЫ СУУДАЛ</h1><p class="s">QR кодыг уншуулаад ширээ, суудлаа олоорой</p>
+ <div class="q" id="q"></div>
+ <div class="st"><div><b>1</b><span>QR уншуулах</span></div><div><b>2</b><span>Нэр эсвэл утас</span></div><div><b>3</b><span>Суудлаа олох</span></div></div></div>
+ <div class="d">2026.12.28 · 17:00<small>UG Palace, Event Hall</small></div>
+</div>
+<script src="assets/qrcode.js"></script>
+<script>
+// Энэ файлтай нэг хавтас дахь index.html-ийн хаягаар QR өөрөө үүснэ.
+var u = document.getElementById('u'), q = document.getElementById('q');
+function draw() {
+  if (!/^https:\/\/.+\..+/.test(u.value)) { q.innerHTML = '<div class="none">Хуудасны https хаягийг дээр оруулна уу</div>'; return; }
+  var c = qrcode(0, 'Q'); c.addData(u.value.trim()); c.make();
+  q.innerHTML = c.createSvgTag({ cellSize: 4, margin: 16, scalable: true }).replace(/fill="black"/g, 'fill="#020a26"');
+}
+if (location.protocol === 'https:') u.value = new URL('./', location.href).href;
+u.oninput = draw; draw();
+</script>
+</body>
+</html>

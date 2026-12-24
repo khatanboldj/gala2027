@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#020a26">
+<title>Таны суудал · Aviation Gala Ball 2027</title>
+<link rel="stylesheet" href="assets/fonts.css">
+<style>
+:root{--navy:#020a26;--panel:#0a1a4a;--line:#33457f;--gold:#e6b95c;--gold2:#f8e3a6;--text:#fff;--soft:#c3cdea}
+*{box-sizing:border-box}
+html{background:var(--navy)}
+body{margin:0;color:var(--text);font:500 16px/1.5 Montserrat,system-ui,sans-serif}
+main{position:relative;max-width:520px;margin:0 auto;padding:0 28px 48px;min-height:100vh}
+.sky{position:absolute;inset:0 0 auto;aspect-ratio:956/900;background:url(assets/bg.jpg) top/100% auto no-repeat;
+ -webkit-mask:linear-gradient(#000 56%,transparent 74%);mask:linear-gradient(#000 56%,transparent 74%)}
+.in{position:relative;padding-top:calc(min(100vw,520px)*.56)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+h1{margin:0;font-size:32px;font-weight:800;line-height:1.15;text-align:center;letter-spacing:.01em}
+.lead{margin:8px 0 20px;font-size:15px;text-align:center;color:var(--soft)}
+input{width:100%;height:56px;padding:0 18px;border:1.5px solid var(--gold);border-radius:12px;background:#06123a;color:#fff;font:500 18px Montserrat,system-ui,sans-serif}
+input::placeholder{color:#9aa8d2}
+button{font:inherit;color:inherit;cursor:pointer}
+.go{width:100%;height:56px;margin-top:12px;border:0;border-radius:12px;background:linear-gradient(#f8e3a6,#d9a441);color:#1b1403;font-weight:700;font-size:18px}
+.go:disabled{opacity:.6}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.msg{margin:16px 0 0;padding:14px 16px;border-radius:12px;background:var(--panel)}
+.msg:empty{display:none}
+.pick{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.pick button{width:100%;text-align:left;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.pick b,.pick span{display:block}.pick span{font-size:14px;color:var(--soft)}
+.who{text-align:center;margin:0 0 16px}
+.who b{display:block;font-size:22px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.who span{color:var(--soft);font-size:15px}
+.nums{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid var(--gold);border-radius:16px;background:#06123a}
+.nums div{padding:14px 8px 10px;text-align:center}
+.nums div+div{border-left:1px solid var(--line)}
+.nums.one{grid-template-columns:1fr}
+.nums span{display:block;color:var(--soft)}
+.nums strong{display:block;font-size:76px;line-height:1.05;font-weight:800;color:var(--gold2);font-variant-numeric:lining-nums}
+h2{margin:28px 0 4px;font-size:18px;font-weight:700}
+.hint{margin:0 0 12px;color:var(--soft);font-size:15px}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:Montserrat,system-ui,sans-serif;text-anchor:middle;dominant-baseline:central}
+.map{border-radius:16px;background:#071440}
+.close{max-width:300px;margin:0 auto}
+.pulse{transform-box:fill-box;transform-origin:center;animation:p 1.8s ease-out infinite}
+@keyframes p{from{transform:scale(.8);opacity:.9}to{transform:scale(1.55);opacity:0}}
+.again{width:100%;height:52px;margin-top:24px;border:1.5px solid var(--gold);border-radius:12px;background:none;font-weight:700;color:var(--gold2)}
+.info{margin:32px 0 0;padding-top:20px;border-top:1px solid var(--line);display:grid;grid-template-columns:auto 1fr;gap:6px 18px}
+.info dt{color:var(--soft)}.info dd{margin:0}
+.demo{position:relative;z-index:1;margin:0;padding:8px 16px;background:#8a1c1c;text-align:center;font-size:14px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none;opacity:.7}}
+</style>
+</head>
+<body>
+<p class="demo" id="demo" hidden>Туршилтын горим. 99000001 эсвэл «Жишээ» гэж хайж үзээрэй.</p>
+<main>
+<div class="sky"></div>
+<div class="in">
+ <p class="sr">Иргэний нисэхийн залуучуудын зөвлөл. Aviation Gala Ball 2027</p>
+ <section id="find">
+  <h1>Таны суудал</h1>
+  <p class="lead" id="lead">Нэр эсвэл утасны дугаараа оруулна уу</p>
+  <form id="f" novalidate>
+   <input id="q" aria-labelledby="lead" placeholder="Нэр эсвэл утас" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="search" maxlength="80">
+   <button class="go" id="go">Суудлаа хайх</button>
+  </form>
+  <p class="msg" id="msg" role="status"></p>
+  <ul class="pick" id="pick"></ul>
+ </section>
+ <section id="res" hidden tabindex="-1" style="outline:0">
+  <p class="who"><b id="rn"></b><span id="ru"></span></p>
+  <div class="nums" id="nums"><div><span>Ширээ</span><strong id="rt"></strong></div><div id="sbox"><span>Суудал</span><strong id="rs"></strong></div></div>
+  <h2>Танхим дахь байрлал</h2>
+  <p class="hint">Таны ширээг алтлаг өнгөөр тэмдэглэв.</p>
+  <div id="map"></div>
+  <div id="closeWrap"><h2>Ширээн дэх суудал</h2>
+  <p class="hint">1-р суудал тайзны талд, цааш цагийн зүүний дагуу.</p>
+  <div class="close" id="close"></div></div>
+  <button class="again" id="again">Өөр хүн хайх</button>
+ </section>
+ <dl class="info">
+  <dt>Огноо</dt><dd>2026.12.28, 17:00</dd>
+  <dt>Байршил</dt><dd>UG Palace, Event Hall</dd>
+  <dt>Хувцаслалт</dt><dd>Хар хөх, алтлаг, цагаан өнгө хосолсон</dd>
+ </dl>
+</div>
+</main>
+<script src="assets/config.js"></script>
+<script>
+
+// Ширээний төв [x, y], тайз дээд талд. Индекс 0 = 1-р ширээ.
+var T = [[349,287],[389,420],[504,458],[613,411],[674,294],
+ [201,204],[230,341],[260,486],[329,599],[440,639],[561,639],[667,593],[741,492],[803,370],[794,209],
+ [80,275],[100,422],[134,572],[215,713],[319,790],[440,827],[562,824],[678,781],[771,703],[841,586]];
+var SEATS = 10;
+var $ = function (id) { return document.getElementById(id); };
+
+function chairs(cx, cy, r, size, seat, labels) {
+  var s = '';
+  for (var i = 1; i <= SEATS; i++) {
+    var a = (-90 + 360 / SEATS * (i - 1)) * Math.PI / 180, x = cx + r * Math.cos(a), y = cy + r * Math.sin(a), on = i === seat;
+    s += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (on ? size * 1.25 : size) + '" fill="' + (on ? '#f8e3a6' : '#33457f') + '"/>';
+    if (labels) s += '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" font-size="' + (on ? 20 : 15) + '" font-weight="700" fill="' + (on ? '#1b1403' : '#fff') + '">' + i + '</text>';
+  }
+  return s;
+}
+function drawMap(t, seat) {
+  var s = '<svg class="map" viewBox="0 0 920 1000" role="img" aria-label="Танхимын зураг, ' + t + '-р ширээ">' +
+    '<rect x="303" y="30" width="399" height="150" rx="6" fill="#1c3aa0"/><text x="502" y="105" font-size="38" font-weight="700" fill="#fff">ТАЙЗ</text>';
+  T.forEach(function (p, i) {
+    var on = i + 1 === t;
+    if (on) s += '<circle class="pulse" cx="' + p[0] + '" cy="' + p[1] + '" r="58" fill="none" stroke="#f8e3a6" stroke-width="5"/>';
+    s += chairs(p[0], p[1], 48, 7, on ? seat : 0) +
+      '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="37" fill="' + (on ? '#e6b95c' : '#13256a') + '" stroke="' + (on ? '#fff' : '#4a5fa5') + '" stroke-width="2"/>' +
+      '<text x="' + p[0] + '" y="' + (p[1] + 1) + '" font-size="' + (on ? 42 : 32) + '" font-weight="' + (on ? 800 : 700) + '" fill="' + (on ? '#1b1403' : '#d5dcf5') + '">' + (i + 1) + '</text>';
+  });
+  return s + '<path d="M470 975H605" stroke="#e6b95c" stroke-width="8" stroke-linecap="round"/><text x="537" y="935" font-size="30" font-weight="700" fill="#f8e3a6">ОРЦ</text></svg>';
+}
+function drawClose(t, seat) {
+  return '<svg viewBox="0 0 300 320" role="img" aria-label="' + t + '-р ширээний ' + seat + '-р суудал"><text x="150" y="14" font-size="14" font-weight="700" fill="#c3cdea">ТАЙЗНЫ ТАЛ</text>' +
+    '<circle cx="150" cy="175" r="82" fill="#13256a" stroke="#e6b95c" stroke-width="2"/><text x="150" y="177" font-size="56" font-weight="800" fill="#f8e3a6">' + t + '</text>' +
+    chairs(150, 175, 116, 18, seat, true) + '</svg>';
+}
+function show(g) {
+  $('rn').textContent = g.name; $('ru').textContent = g.unit || '';
+  $('rt').textContent = g.table; $('rs').textContent = g.seat || '';
+  $('sbox').hidden = $('closeWrap').hidden = !g.seat;
+  $('nums').className = g.seat ? 'nums' : 'nums one';
+  $('map').innerHTML = drawMap(Number(g.table), Number(g.seat));
+  $('close').innerHTML = g.seat ? drawClose(Number(g.table), Number(g.seat)) : '';
+  $('find').hidden = true; $('res').hidden = false; $('res').focus({ preventScroll: true });
+  $('res').scrollIntoView({ block: 'start' });
+}
+function demoSearch(q) {
+  var d = [['Жишээ Болд', '99000001', 3, 1], ['Жишээ Сараа', '99000002', 12, 5], ['Жишээ Тэмүүлэн', '99000003', 22, 8]];
+  var k = q.toLowerCase().trim();
+  return Promise.resolve({ ok: true, results: d.filter(function (r) { return r[1] === k || r[0].toLowerCase().indexOf(k) >= 0; })
+    .map(function (r) { return { name: r[0], unit: 'Туршилтын зочин', table: r[2], seat: r[3] }; }) });
+}
+function ask(q, left) {
+  if (!API_URL) return demoSearch(q);
+  // text/plain тул CORS-ийн урьдчилсан хүсэлт гарахгүй; хайлтын үг хаягт бичигдэхгүй
+  return fetch(API_URL, { method: 'POST', body: JSON.stringify({ q: q }) })
+    .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+    .then(function (d) { if (d.error === 'server') throw 0; return d; })
+    .catch(function (e) {
+      if (!left) throw e;
+      return new Promise(function (ok) { setTimeout(ok, 700 + Math.random() * 1500); }).then(function () { return ask(q, left - 1); });
+    });
+}
+var MSG = {
+  short: 'Нэрийнхээ дор хаяж 3 үсгийг оруулна уу.',
+  phone: 'Утасны дугаар 8 оронтой байх ёстой.',
+  none: 'Олдсонгүй. Нэрээ кирилл үсгээр, эсвэл бүртгүүлсэн утасны дугаараа оруулж үзнэ үү. Болохгүй бол бүртгэлийн ширээнд хандана уу.',
+  net: 'Холболт амжилтгүй боллоо. Интернэтээ шалгаад дахин хайна уу.',
+  many: 'Нэрээ сонгоно уу.',
+  more: 'Ижил нэртэй хүн олон байна. Нэрээ сонгох, эсвэл овог нэрээ хамт оруулна уу.'
+};
+$('f').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var q = $('q').value.trim();
+  $('pick').textContent = ''; $('msg').textContent = '';
+  if (q.length < 3) { $('msg').textContent = MSG.short; return; }
+  $('go').disabled = true; $('go').textContent = 'Хайж байна…';
+  ask(q, 3).then(function (d) {
+    if (!d.ok) { $('msg').textContent = MSG[d.error] || MSG.net; return; }
+    if (!d.results.length) { $('msg').textContent = MSG.none; return; }
+    if (d.results.length === 1) { $('q').blur(); show(d.results[0]); return; }
+    $('msg').textContent = d.more ? MSG.more : MSG.many;
+    d.results.forEach(function (g) {
+      var li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('b'), u = document.createElement('span');
+      b.type = 'button'; n.textContent = g.name; u.textContent = g.unit; b.append(n, u); b.onclick = function () { show(g); };
+      li.append(b); $('pick').append(li);
+    });
+  }).catch(function () { $('msg').textContent = MSG.net; })
+    .then(function () { $('go').disabled = false; $('go').textContent = 'Суудлаа хайх'; });
+});
+$('again').onclick = function () {
+  $('res').hidden = true; $('find').hidden = false; $('q').value = ''; $('msg').textContent = ''; $('pick').textContent = ''; $('q').focus();
+};
+$('demo').hidden = !!API_URL;
+</script>
+</body>
+</html>

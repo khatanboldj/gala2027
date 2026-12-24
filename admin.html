@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Суудал зохицуулах · Gala Ball 2027</title>
+<link rel="stylesheet" href="assets/fonts.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f5fb;color:#0b1638;font:500 16px/1.45 Montserrat,system-ui,sans-serif}
+header{background:#071440;color:#fff;padding:14px 16px}
+header div,main{max-width:860px;margin:0 auto}
+header b{font-size:18px}header span{display:block;font-size:14px;color:#c3cdea}
+main{padding:16px 16px 120px}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+input{width:100%;height:50px;padding:0 14px;border:1.5px solid #8492bf;border-radius:10px;background:#fff}
+:focus-visible{outline:3px solid #b57b12;outline-offset:2px}
+.btn{height:50px;padding:0 20px;border:0;border-radius:10px;background:#14297a;color:#fff;font-weight:700}
+.btn:disabled{opacity:.55}.ghost{background:#fff;color:#14297a;border:1.5px solid #14297a}
+#login{max-width:380px;margin:40px auto;display:grid;gap:12px}
+h1{font-size:24px;margin:0}h2{font-size:18px;margin:24px 0 10px}
+.msg{padding:12px 14px;border-radius:10px;background:#fff1d6;margin:12px 0}.msg.err{background:#ffe0de}.msg:empty{display:none}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.grid button{padding:8px 2px;border:1.5px solid #c3cbe4;border-radius:10px;background:#fff;text-align:center}
+.grid b{display:block;font-size:20px;font-weight:800}.grid span{font-size:13px;color:#4a567e}
+.grid [aria-pressed=true]{background:#14297a;border-color:#14297a;color:#fff}.grid [aria-pressed=true] span{color:#dbe2f7}
+ul{list-style:none;margin:0;padding:0;border-radius:12px;background:#fff;overflow:hidden}
+li+li{border-top:1px solid #e2e7f4}
+li button{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:8px;width:100%;min-height:52px;padding:8px 14px;border:0;background:none;text-align:left}
+li button:hover{background:#edf1fc}li .n{font-weight:800;font-size:17px;color:#14297a}
+li strong{display:block;font-weight:700;overflow-wrap:anywhere}li small{display:block;font-size:13px;color:#4a567e}
+li em{font-style:normal;color:#4a567e}li .w{color:#a2261d;font-weight:700}
+.bar{position:fixed;inset:auto 0 0;background:#071440;color:#fff;padding:12px 16px}
+.bar>div{max-width:860px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.bar p{flex:1 1 220px;margin:0}.bar .btn{height:44px}.bar .btn.gold{background:#e6b95c;color:#1b1403}.bar .ghost{background:none;color:#fff;border-color:#fff}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div><b>Суудал зохицуулах</b><span id="sub">Aviation Gala Ball 2027</span></div></header>
+<main>
+<form id="login"><h1>Нэвтрэх</h1><label for="code">Зохион байгуулагчийн код</label><input id="code" autocomplete="off" autocapitalize="characters" maxlength="20"><button class="btn">Нэвтрэх</button></form>
+<p class="msg" id="msg" role="status"></p>
+<div id="app" hidden>
+ <label for="q">Зочин хайх</label><input id="q" placeholder="Нэр эсвэл газар" autocomplete="off">
+ <ul id="found" style="margin-top:8px"></ul>
+ <div id="uw" hidden><h2>Анхаарах зочид</h2><ul id="un"></ul></div>
+ <h2>Ширээ</h2><div class="grid" id="grid"></div>
+ <h2 id="th"></h2><ul id="seats"></ul>
+</div>
+</main>
+<div class="bar" id="bar" hidden><div><p id="bt" role="status"></p><button class="btn gold" id="yes">Солих</button><button class="btn ghost" id="off">Суудлаас хасах</button><button class="btn ghost" id="no">Болих</button></div></div>
+<script src="assets/config.js"></script>
+<script>
+
+var $ = function (i) { return document.getElementById(i); }, D = null, code = '', cur = 1, pick = null, dest = null, busy = false;
+var ERR = { code: 'Код буруу байна.', stale: 'Энэ суудлыг өөр хүн дөнгөж сая өөрчилсөн байна. Жагсаалтыг шинэчиллээ, дахин оролдоно уу.', server: 'Алдаа гарлаа. Дахин оролдоно уу.', none: 'API_URL тохируулаагүй байна.' };
+function call(b) {
+  if (!API_URL) return Promise.resolve({ ok: false, error: 'none' });
+  b.code = code;
+  return fetch(API_URL, { method: 'POST', body: JSON.stringify(b) }).then(function (r) { return r.json(); }).catch(function () { return { ok: false, error: 'server' }; });
+}
+function say(t, err) { $('msg').textContent = t || ''; $('msg').className = err ? 'msg err' : 'msg'; }
+function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+function at(t, s) { return D.guests.filter(function (g) { return g.table === t && g.seat === s; })[0]; }
+function where(g) { return g.table ? g.table + '-р ширээ, ' + g.seat + '-р суудал' : 'суудалгүй'; }
+function row(n, g, click) {
+  var li = el('li'), b = el('button'), d = el('span'); b.type = 'button';
+  b.append(el('span', 'n', n), d);
+  if (g) {
+    d.append(el('strong', '', g.name), el('small', '', g.dep || g.unit));
+    if (g.off) d.append(el('small', 'w', 'Ирэхгүй гэж бүртгэгдсэн'));
+  } else d.append(el('em', '', 'Сул'));
+  b.onclick = click; li.append(b); return li;
+}
+function draw() {
+  $('sub').textContent = D.who + (D.mirror ? ' · Эх шийттэй холбогдсон' : ' · Эх шийт рүү бичихгүй');
+  $('grid').textContent = '';
+  for (var t = 1; t <= D.tables; t++) (function (t) {
+    var n = D.guests.filter(function (g) { return g.table === t; }).length, b = el('button');
+    b.type = 'button'; b.setAttribute('aria-pressed', t === cur); b.append(el('b', '', t), el('span', '', n + '/' + D.seats));
+    b.onclick = function () { cur = t; draw(); if (innerHeight < 900) $('th').scrollIntoView({ block: 'start' }); };
+    $('grid').append(b);
+  })(t);
+  $('th').textContent = cur + '-р ширээний суудал'; $('seats').textContent = '';
+  for (var s = 1; s <= D.seats; s++) (function (s) { var g = at(cur, s); $('seats').append(row(s, g, function () { tap(cur, s, g); })); })(s);
+  var u = D.guests.filter(function (g) { return !g.table || g.off; });
+  $('uw').hidden = !u.length; $('un').textContent = '';
+  u.forEach(function (g) { $('un').append(row(g.table || '–', g, function () { choose(g); })); });
+  find(); bar();
+}
+function find() {
+  var k = $('q').value.toLowerCase().trim(); $('found').textContent = '';
+  if (k.length < 2) return;
+  D.guests.filter(function (g) { return (g.name + ' ' + g.unit + ' ' + g.dep).toLowerCase().indexOf(k) >= 0; }).slice(0, 12)
+    .forEach(function (g) { $('found').append(row(g.table || '–', g, function () { $('q').value = ''; if (g.table) cur = g.table; choose(g); })); });
+}
+function choose(g) { pick = g; dest = null; say(''); draw(); }
+function tap(t, s, g) {
+  if (!pick) { if (g) choose(g); return; }
+  if (g && g.id === pick.id) { pick = dest = null; bar(); return; }
+  if (g && !pick.table) { $('bt').textContent = 'Энэ суудал эзэнтэй. ' + pick.name + '-д сул суудал сонгоно уу.'; $('yes').hidden = true; return; }
+  dest = { t: t, s: s, g: g }; bar();
+}
+function bar() {
+  $('bar').hidden = !pick; if (!pick) return;
+  $('yes').hidden = !dest; $('off').hidden = !!dest || !pick.table;
+  $('yes').textContent = dest && dest.g ? 'Байрыг солих' : 'Зөөх';
+  $('bt').textContent = !dest ? pick.name + ' (' + where(pick) + '). Очих ширээ, суудлаа сонгоно уу.'
+    : dest.g ? pick.name + ' болон ' + dest.g.name + ' хоёрын байрыг солих уу?'
+    : pick.name + ': ' + where(pick) + ' → ' + dest.t + '-р ширээ, ' + dest.s + '-р суудал';
+}
+function send(t, s, other) {
+  if (busy) return; busy = true;
+  ['yes', 'off', 'no'].forEach(function (i) { $(i).disabled = true; });
+  var p = pick; $('bt').textContent = 'Хадгалж байна…';
+  call({ a: 'move', id: p.id, name: p.name, from: p.table ? p.table + '-' + p.seat : '', table: t, seat: s, other: other ? other.id : 0 }).then(function (d) {
+    busy = false; ['yes', 'off', 'no'].forEach(function (i) { $(i).disabled = false; });
+    if (d.ok) {
+      D = d; pick = dest = null; if (t) cur = t;
+      var w = d.mirror && d.guests.some(function (g) { return g.wait && (g.id === p.id || (other && g.id === other.id)); });
+      say('Хадгаллаа. Зочны QR хуудас шинэчлэгдлээ.' + (w ? ' Эх шийтэд хараахан бичигдээгүй, 5 минутын дотор дахин оролдоно.' : ''));
+      draw(); return;
+    }
+    pick = dest = null; bar(); say(ERR[d.error] || ERR.server, true); if (d.error === 'stale') load(true); else draw();
+  });
+}
+$('yes').onclick = function () { send(dest.t, dest.s, dest.g); };
+$('off').onclick = function () { send(0, 0, null); };
+$('no').onclick = function () { pick = dest = null; bar(); };
+$('q').oninput = find;
+function load(keep) {
+  return call({ a: 'list' }).then(function (d) {
+    if (!d.ok) { if (!D) $('login').hidden = false; say(ERR[d.error] || ERR.server, true); return; }
+    D = d; $('login').hidden = true; $('app').hidden = false; if (!keep) say(''); draw();
+    try { sessionStorage.setItem('code', code); } catch (e) {}
+  });
+}
+$('login').onsubmit = function (e) { e.preventDefault(); code = $('code').value.trim(); say('Шалгаж байна…'); load(); };
+// Өөр зохион байгуулагчийн өөрчлөлтийг авна
+setInterval(function () { if (D && !pick && !busy && !document.hidden) call({ a: 'list' }).then(function (d) { if (d.ok && !pick && !busy) { D = d; draw(); } }); }, 45000);
+try { code = sessionStorage.getItem('code') || ''; } catch (e) {}
+if (code) load();
+</script>
+</body>
+</html>
